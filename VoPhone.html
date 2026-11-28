@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoPhone – Game thợ sửa điện thoại</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#0c2530;color:#e9f1f2;overflow:hidden;height:100vh;font-size:14px}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.p{position:fixed;background:rgba(10,34,44,.88);border:1px solid #2b5b6a;border-radius:10px;padding:10px 12px}
+#top{left:12px;top:12px;max-width:290px}
+#top h1{font-size:21px;font-weight:800}#top h1 i{font-style:normal;color:#ffcf33}
+#top small{color:#9fc3cc;display:block;margin-top:4px;line-height:1.35}
+#stat{right:12px;top:12px;text-align:right}
+#stat b{color:#ffcf33}
+#stat button{margin:6px 0 0 4px}
+button{font:inherit;background:#17485a;color:#e9f1f2;border:1px solid #2f7389;border-radius:7px;padding:6px 10px;cursor:pointer}
+button:hover{background:#1e6078}button.on{background:#ffcf33;color:#10252d;border-color:#ffcf33;font-weight:600}
+#tools{left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#tools button{text-align:left;min-width:150px}#tools b{display:inline-block;width:18px;color:#ffcf33}#tools .on b{color:#10252d}
+#info{right:12px;bottom:130px;width:290px;line-height:1.45}
+#info h3{font-size:16px;color:#ffcf33}#info em{color:#9fc3cc;font-size:12px;display:block;margin-bottom:6px}
+#step{left:50%;bottom:14px;transform:translateX(-50%);width:min(660px,92vw)}
+#step small{color:#9fc3cc}#step p{font-size:16px;margin-top:3px;line-height:1.4}
+#need{color:#ffcf33;font-size:13px;margin-top:4px}
+#barw{height:6px;background:#0b2029;border-radius:4px;margin-top:8px;overflow:hidden}#bar{height:100%;width:0;background:#ffcf33}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1b5e3f;padding:9px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.bad{background:#8a2b3d}#toast.show{opacity:1}
+#labs div{position:fixed;font-size:11px;background:rgba(10,34,44,.8);padding:1px 5px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-120%);border:1px solid #2b5b6a}
+.ov{position:fixed;inset:0;background:rgba(6,20,26,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;z-index:5}
+.ov h2{font-size:34px;font-weight:800}.ov h2 i{font-style:normal;color:#ffcf33}
+.cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.card{width:230px;text-align:left;padding:14px;background:#12384a;border:1px solid #2f7389;border-radius:12px;cursor:pointer}
+.card:hover{border-color:#ffcf33}.card h4{font-size:18px}.card span{color:#ffcf33;font-size:12px}.card p{margin-top:8px;color:#b6d3da;line-height:1.4}
+.hide{display:none!important}
+@media(max-width:700px){#top{left:8px;top:8px;max-width:150px;padding:6px 8px}#top h1{font-size:16px}#top small{display:none}#stat{right:8px;top:8px;max-width:calc(100vw - 175px);font-size:11px;padding:6px 8px}#stat button{padding:3px 6px;font-size:11px;margin:4px 3px 0 0}#tools{top:auto;bottom:150px;left:8px;right:8px;transform:none;flex-direction:row;overflow-x:auto;padding:6px}#tools button{min-width:auto;white-space:nowrap}#info{width:210px;top:108px;bottom:auto;font-size:12px;right:8px}#step{bottom:8px;padding:8px 10px}#step p{font-size:14px}}
+</style></head><body>
+<canvas id="c"></canvas><div id="labs"></div>
+<div id="top" class="p"><h1><i>Vo</i>Phone</h1><small id="job">Tiệm sửa chữa điện thoại</small></div>
+<div id="stat" class="p">Tiền công: <b id="money">0đ</b><br>
+<button id="bh" class="on">Gợi ý</button><button id="bl">Hiện tên chi tiết</button><button id="br">Căn lại camera</button><button id="bf">Lấy nét (F)</button><button id="ba" class="on">Tự lấy nét</button></div>
+<div id="tools" class="p"></div>
+<div id="info" class="p"><h3>Linh kiện</h3><em>Rê chuột (hoặc chạm) lên một chi tiết để xem tên và công dụng.</em></div>
+<div id="step" class="p"><small id="stepn"></small><p id="stepm"></p><div id="need"></div><div id="barw"><div id="bar"></div></div></div>
+<div id="toast"></div>
+<div id="menu" class="ov"><h2><i>Vo</i>Phone</h2><div style="max-width:560px;color:#b6d3da;line-height:1.5">Bạn là thợ sửa điện thoại của tiệm VoPhone. Chọn dụng cụ ở bên trái, dụng cụ sẽ hiện trên tay bạn. Bấm (hoặc giữ chuột) lên đúng linh kiện, tay sẽ tự thao tác để tháo, sửa và lắp lại máy. Kéo để xoay. Lăn chuột hoặc chụm 2 ngón để zoom tới đúng chỗ bạn trỏ. Chuột phải hoặc kéo 2 ngón để di chuyển camera, phím W A S D cũng được. Phím F để lấy nét vào chi tiết của bước hiện tại, phím R để căn lại.</div><div class="cards" id="cards"></div></div>
+<div id="end" class="ov hide"><h2>Hoàn thành!</h2><div id="endt" style="line-height:1.6"></div><button id="again" style="font-size:16px;padding:10px 20px">Nhận khách tiếp theo</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const T={screw:['Tua vít','Tháo, vặn ốc'],pry:['Cây nạy','Nạy màn, ngắt đầu nối'],tweez:['Nhíp','Gắp linh kiện nhỏ'],heat:['Máy gia nhiệt','Làm mềm keo dán'],hot:['Khò nhiệt','Nung chảy thiếc ở chân chip'],iron:['Mỏ hàn','Hàn lại chân linh kiện'],flux:['Flux','Chất trợ hàn'],glue:['Keo dán','Dán keo viền màn']};
+// id, tên VN, tên EN, mô tả, kích thước, vị trí, màu, cha, vị trí khay
+const D=[
+['back','Nắp lưng','Back cover','Mặt kính/nhựa phía sau, che toàn bộ linh kiện bên trong. Máy nắp kính thường dán keo quanh viền.',[7.4,.25,15.4],[0,-.6,0],0x34495e],
+['frame','Khung giữa','Mid-frame (Chassis)','Bộ xương kim loại của máy: giữ mọi linh kiện cố định và giúp tản nhiệt.',[7,.8,15],[0,0,0],0x8f9aa6],
+['sim','Khay SIM','SIM tray','Khay trượt ở cạnh máy, chứa thẻ SIM (và thẻ nhớ ở một số máy).',[.15,.4,1.6],[3.55,0,-2.2],0xd8dde3],
+['btn','Nút nguồn','Power button','Nút bấm ở cạnh máy: bật/tắt nguồn, khóa màn hình.',[.15,.3,1.4],[3.55,0,2.5],0xe4e7eb],
+['board','Mainboard (bo mạch chủ)','Logic board','"Bộ não" của máy: gắn CPU, RAM, bộ nhớ, IC nguồn. Mạch nhiều lớp, rất sợ nước và va đập.',[5.2,.3,3.2],[0,.55,-3.4],0x1f7a4d,null,[11,.5,-4]],
+['soc','SoC / CPU','System on Chip','Vi xử lý trung tâm, gồm CPU, GPU và modem. Nóng nhất khi chơi game, quay video.',[1.5,.25,1.5],[-1,.27,-.2],0x222831,'board'],
+['ram','RAM','Random Access Memory','Bộ nhớ tạm cho ứng dụng đang chạy; mất dữ liệu khi tắt máy. Thường chồng ngay trên SoC.',[1.2,.2,1],[1,.25,-.6],0x3b3f4a,'board'],
+['nand','Bộ nhớ trong (NAND/UFS)','Flash storage','Lưu hệ điều hành, ảnh, ứng dụng. Hỏng chip này có thể mất toàn bộ dữ liệu.',[1.2,.2,.9],[1,.25,.8],0x5b4b8a,'board'],
+['pmic','IC nguồn (PMIC)','Power Management IC','Chia điện từ pin tới từng linh kiện. Hở chân hoặc chập là nguyên nhân phổ biến của lỗi "không lên nguồn".',[1.1,.25,1.1],[-1.5,.25,1],0xc9a227,'board'],
+['chg','IC sạc','Charging IC','Điều khiển dòng điện nạp vào pin. Hỏng sẽ báo không nhận sạc hoặc nóng khi sạc.',[.9,.25,.9],[0,.25,1.1],0x3a86c8,'board'],
+['cam','Cụm camera sau','Rear camera module','Gồm ống kính và cảm biến hình ảnh. Máy đời mới có thêm camera góc rộng, tele.',[2.2,.5,1.8],[-1.8,.65,-6.3],0x15171c,null,[-10,.5,11.5]],
+['batt','Pin','Battery','Pin lithium-polymer, chiếm gần nửa thể tích máy, dán keo xuống khung. Pin phồng rất nguy hiểm: tuyệt đối không nạy bằng vật nhọn.',[4.2,.4,6],[0,.6,2.7],0x6c7a89,null,[11,.6,3]],
+['conPin','Đầu nối pin (BTB)','Battery connector','Giắc nhỏ nối pin vào mainboard. Luôn ngắt đầu tiên để tránh chập khi sửa.',[1.2,.3,.8],[1.5,.5,-1],0xe0c060,null,[2.4,.5,11.5]],
+['conMan','Đầu nối cáp màn hình','Display FPC connector','Giắc nối cáp dẹt từ màn hình xuống mainboard, truyền hình ảnh và cảm ứng.',[1.2,.3,.8],[-1.5,.5,-1],0xe0c060,null,[4,.5,11.5]],
+['brk','Tấm che đầu nối','Connector bracket','Miếng kim loại mỏng đè lên các giắc cho khỏi bung ra, bắt vít vào khung.',[4.4,.12,.9],[0,.82,-1],0xb8c0c8,null,[-6,.5,11.5]],
+['sc1','Ốc tấm che','Bracket screw','Ốc Phillips rất nhỏ. Mỗi cụm ốc dài ngắn khác nhau nên phải để riêng từng nhóm.',[.68,.2,.68],[-2,.95,-1],0xcfd4da,null,[-2.7,.5,11.5]],
+['sc2','Ốc tấm che','Bracket screw','Ốc Phillips rất nhỏ giữ tấm che đầu nối.',[.68,.2,.68],[2,.95,-1],0xcfd4da,null,[-1.6,.5,11.5]],
+['sc3','Ốc mainboard','Board screw','Ốc cố định mainboard vào khung giữa.',[.68,.2,.68],[-2.3,.75,-4.7],0xcfd4da,null,[-.5,.5,11.5]],
+['sc4','Ốc mainboard','Board screw','Ốc cố định mainboard vào khung giữa.',[.68,.2,.68],[2.3,.75,-2.2],0xcfd4da,null,[.6,.5,11.5]],
+['spk','Loa ngoài','Loudspeaker','Phát nhạc, chuông và âm thanh loa ngoài. Lưới loa bẩn sẽ gây rè tiếng.',[1.6,.5,1.2],[2.3,.65,6.5],0x2c2c34,null,[11,.5,9.5]],
+['motor','Mô-tơ rung','Vibration (Taptic) motor','Tạo rung khi có thông báo hoặc khi chạm màn hình.',[1.6,.45,1.2],[-2.3,.65,6.5],0x888e99],
+['dock','Bo đuôi (cổng sạc + mic)','Charging port board','Bo nhỏ ở đuôi máy gồm cổng sạc và micro. Hay hỏng vì cắm rút nhiều lần.',[2.8,.3,1.2],[0,.55,6.7],0xc0782a,null,[7,.5,11.5]],
+['glue','Keo dán màn hình','Adhesive gasket','Dải keo quanh viền giữ màn vào khung và chống bụi, nước. Phải thay keo mới khi lắp lại.',[0,0,0],[0,1.05,0],0,null,[-12,.4,0]],
+['screen','Cụm màn hình','Display assembly (LCD/OLED + cảm ứng)','Gồm kính, tấm cảm ứng và tấm hiển thị, nối xuống mainboard bằng cáp dẹt rất dễ rách nếu nạy mạnh.',[0,0,0],[0,1.3,-7.5],0,null,[-12,1.6,-7.5]]
+];
+const N=id=>D.find(d=>d[0]==id)[1];
+const M=[['Apple','iPhone 8 Plus'],['Apple','iPhone X'],['Apple','iPhone 11'],['Apple','iPhone 12'],['Apple','iPhone 13'],['Apple','iPhone 14'],['Apple','iPhone 15'],['Samsung','Galaxy A14'],['Samsung','Galaxy A34'],['Samsung','Galaxy A54'],['Samsung','Galaxy S21'],['Samsung','Galaxy S22'],['Samsung','Galaxy S23'],['Samsung','Galaxy Z Flip5'],['Xiaomi','Redmi 12'],['Xiaomi','Redmi Note 11'],['Xiaomi','Redmi Note 12'],['Xiaomi','Redmi Note 13'],['Xiaomi','Poco X5'],['Xiaomi','Poco F5'],['Xiaomi','Xiaomi 13T'],['Oppo','A57'],['Oppo','Reno8'],['Oppo','Reno10'],['Vivo','Y22'],['Vivo','V27'],['Vivo','V29'],['Realme','C55'],['Realme','11 Pro'],['Huawei','Nova 9']];
+const F=[['batt','sw','Pin chai, tụt % nhanh, hay sập nguồn',350],['screen','sw','Rơi vỡ màn hình, cảm ứng liệt',600],['dock','sw','Sạc lỏng, hay không nhận cáp (hỏng bo đuôi)',400],['spk','sw','Loa ngoài rè, nghe nhỏ',300],['cam','sw','Camera sau mờ, không lấy nét',450],['pmic','fx','Không lên nguồn, nghi hở chân IC nguồn',700],['chg','fx','Không nhận sạc, nóng máy khi sạc (nghi IC sạc)',550]];
+const rp=a=>a[Math.floor(Math.random()*a.length)];
+function rnd(){
+ const m=rp(M),f=[rp(F)];if(Math.random()<.3){let g;do g=rp(F);while(g==f[0]);f.push(g)}
+ return{b:m[0],n:m[1],i:f.map(x=>x[2]).join('; '),sw:f.filter(x=>x[1]=='sw').map(x=>x[0]),fx:f.filter(x=>x[1]=='fx').map(x=>x[0]),pay:f.reduce((a,x)=>a+x[3],0),
+  c:[rp([0x2b3445,0x1f4e79,0x2f6f4f,0x6b2f4a,0x3a3a42,0x7a5a2b]),m[0]=='Apple'?0xc0c7d0:rp([0x6b7a8f,0x4b525c,0x8a7f6a]),rp([0x1f7a4d,0x1f6a8a,0x7a3b1f])]};
+}
+function mkSteps(j){
+ const s=[],o=(t,p,m,x={})=>s.push({t,p,m,a:'out',...x}),n=(t,p,m,x={})=>s.push({t,p,m,a:'in',...x});
+ o('heat','screen','Làm mềm keo viền màn: chọn Máy gia nhiệt rồi GIỮ chuột lên màn hình.',{h:3,a:'heat'});
+ o('pry','screen','Luồn cây nạy vào khe giữa màn và khung, nạy hé màn lên như mở sách (không nạy mạnh kẻo rách cáp).',{a:'tilt'});
+ o('screw','sc1','Tháo ốc thứ nhất của tấm che đầu nối.');
+ o('screw','sc2','Tháo ốc còn lại của tấm che đầu nối.');
+ o('tweez','brk','Dùng nhíp gắp tấm che đầu nối ra.');
+ o('pry','conPin','Ngắt ĐẦU NỐI PIN trước tiên để tránh chập mạch: bẩy thẳng lên.');
+ o('pry','conMan','Ngắt đầu nối cáp màn hình.');
+ o('tweez','screen','Bây giờ nhấc hẳn cụm màn hình ra khỏi máy.');
+ o('pry','glue','Cạo và gỡ lớp keo cũ quanh viền khung.');
+ o('heat','batt','Pin dán chặt xuống khung: gia nhiệt GIỮ chuột 2 giây để làm mềm keo dưới pin.',{h:2,a:'heat'});
+ o('tweez','batt','Kéo pin ra. Nếu pin phồng, tuyệt đối không nạy bằng vật nhọn.');
+ o('screw','sc3','Tháo ốc mainboard (góc trên trái).');
+ o('screw','sc4','Tháo ốc mainboard còn lại.');
+ o('tweez','board','Nhấc mainboard ra đặt lên bàn làm việc.');
+ const oth=j.sw.filter(x=>x!='batt'&&x!='screen');
+ oth.forEach(x=>o('tweez',x,'Tháo '+N(x)+' hỏng ra khỏi khung.'));
+ j.fx.forEach(x=>{
+  s.push({t:'flux',p:x,m:'Mainboard đã ra ngoài. Bôi flux (chất trợ hàn) lên '+N(x)+'.',a:'fix'});
+  s.push({t:'hot',p:x,m:'Dùng khò nhiệt, GIỮ chuột 4 giây để nung chảy thiếc ở chân '+N(x)+'.',a:'fix',h:4});
+  s.push({t:'iron',p:x,m:'Dùng mỏ hàn dặm lại chân chip cho chắc: GIỮ chuột 3 giây.',a:'fix',h:3});
+ });
+ oth.forEach(x=>n('tweez',x,'Lắp '+N(x)+' MỚI vào khung.',{nw:1}));
+ n('tweez','board','Đặt mainboard về đúng vị trí, khớp các lỗ ốc.');
+ n('screw','sc3','Vặn ốc mainboard thứ nhất.');
+ n('screw','sc4','Vặn ốc mainboard thứ hai.');
+ n('tweez','batt',j.sw.includes('batt')?'Đặt PIN MỚI vào vị trí và dán keo kéo.':'Đặt pin về vị trí cũ.',{nw:j.sw.includes('batt')});
+ n('pry','conMan','Gắn đầu nối cáp màn hình, ấn nhẹ cho tới khi nghe tiếng tách.');
+ n('pry','conPin','Gắn đầu nối pin.');
+ n('tweez','brk','Đặt lại tấm che đầu nối.');
+ n('screw','sc1','Vặn ốc tấm che thứ nhất.');
+ n('screw','sc2','Vặn ốc tấm che thứ hai.');
+ n('glue','glue','Dán keo mới quanh viền khung để màn bám chắc.');
+ n('tweez','screen',j.sw.includes('screen')?'Đặt MÀN HÌNH MỚI xuống, ép đều bốn góc.':'Đặt màn hình xuống, ép đều bốn góc.',{nw:j.sw.includes('screen')});
+ s.push({t:null,p:'btn',m:'Kiểm tra: nhấn NÚT NGUỒN ở cạnh phải để bật máy.',a:'power'});
+ return s;
+}
+let scene,cam,ren,world,parts,steps,i,tool='screw',score=100,money=0,job,hint=true,lab=false,hov=null,fx={},last=null,holding=false,hp=0,over=true,tt;
+let th=.35,ph=.85,R=30;const TG=new THREE.Vector3(0,0,2);let tth=.35,tph=.85,tR=30;const tTG=new THREE.Vector3(0,0,2);
+const isP=()=>innerWidth<innerHeight*.8;
+function defCam(snap){const P=isP();tth=P?0:.35;tph=P?.4:.85;tR=P?68:30;tTG.set(0,0,P?1:2);if(snap){th=tth;ph=tph;R=tR;TG.copy(tTG)}}defCam(1);
+const PT={screen:[0,1.6,-24],glue:[0,.4,-16.5],board:[0,.5,17],batt:[0,.6,23],brk:[-3,.5,10.5],conPin:[2,.5,10.5],conMan:[3.6,.5,10.5],sc1:[-3.6,.5,12.5],sc2:[-2.2,.5,12.5],sc3:[-.8,.5,12.5],sc4:[.6,.5,12.5],dock:[6,.5,-13],spk:[6,.5,-10],cam:[-6,.5,-13]};
+ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+scene=new THREE.Scene();scene.background=new THREE.Color(0x0c2530);
+cam=new THREE.PerspectiveCamera(45,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x20404a,.9));
+const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(10,30,15);scene.add(dl);
+const mat=new THREE.Mesh(new THREE.PlaneGeometry(70,45),new THREE.MeshStandardMaterial({color:0x1b5f52,roughness:.9}));mat.rotation.x=-Math.PI/2;mat.position.y=-1;scene.add(mat);
+const gr=new THREE.GridHelper(70,35,0x2f8a77,0x2a7566);gr.position.y=-.98;gr.scale.z=45/70;scene.add(gr);
+const ray=new THREE.Raycaster(),cv=$('c'),tv=new THREE.Vector3();
+const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,40),new THREE.MeshBasicMaterial({color:0xffcf33,side:THREE.DoubleSide,depthTest:false,transparent:true}));ring.rotation.x=-Math.PI/2;ring.renderOrder=10;ring.visible=false;scene.add(ring);
+const mk=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.35});
+const bx=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mk(c));
+const own=c=>{while(c&&!c.userData.id)c=c.parent;return c};
+function build(j){
+ if(world)scene.remove(world);
+ world=new THREE.Group();scene.add(world);parts={};fx={};
+ D.forEach(([id,n,e,d,s,p,c,par,tr])=>{
+  let o;
+  if(id=='back')c=j.c[0];if(id=='frame')c=j.c[1];if(id=='board')c=j.c[2];
+  if(id=='screen'){
+   o=new THREE.Group();const g=new THREE.Group();g.position.z=7.5;o.add(g);g.add(bx(7,.3,15,0x0a0c11));
+   const pl=new THREE.Mesh(new THREE.PlaneGeometry(6.5,14.3),new THREE.MeshBasicMaterial({color:0x05070a}));pl.rotation.x=-Math.PI/2;pl.position.y=.16;g.add(pl);o.userData.pl=pl;
+   const cr=new THREE.Group();cr.position.y=.17;[[0,0,5,.3],[1.2,.5,4,-.9],[-1,-1.5,3,.8]].forEach(([x,z,l,a])=>{const k=bx(l,.01,.06,0xffffff);k.position.set(x,0,z);k.rotation.y=a;cr.add(k)});cr.visible=j.sw.includes('screen');g.add(cr);o.userData.cr=cr;
+  }else if(id=='glue'){
+   o=new THREE.Group();[[0,7.3,7,.4],[0,-7.3,7,.4],[3.3,0,.4,14],[-3.3,0,.4,14]].forEach(([x,z,w,dd])=>{const k=bx(w,.1,dd,0xe8e4c8);k.position.set(x,0,z);o.add(k)});
+  }else if(id.length==3&&id.startsWith('sc')){o=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,14),mk(c))}
+  else o=bx(...s,c);
+  Object.assign(o.userData,{id,n,e,d,size:Math.max(...s)||15,home:new THREE.Vector3(...p),tr:0,tray:tr?new THREE.Vector3(...tr):null});
+  o.position.copy(o.userData.home);o.userData.tp=o.userData.home.clone();
+  (par?parts[par]:world).add(o);parts[id]=o;
+ });
+ if(isP())for(const k in PT)parts[k].userData.tray.set(...PT[k]);
+ Object.values(parts).forEach(o=>{o.userData.m=[];o.traverse(c=>{if(c.isMesh&&own(c)===o)o.userData.m.push(c)})});
+ $('labs').innerHTML='';Object.values(parts).forEach(o=>{const l=document.createElement('div');l.textContent=o.userData.n;l.className='hide';$('labs').append(l);o.userData.l=l});
+}
+function startJob(j){
+ job=j;defCam(1);build(j);steps=mkSteps(j);i=0;over=false;last=null;
+ $('menu').classList.add('hide');$('end').classList.add('hide');
+ $('job').innerHTML=`<b>${j.b} ${j.n}</b><br>Lỗi: ${j.i}`;
+ $('info').innerHTML='<h3>Linh kiện</h3><em>Rê chuột (hoặc chạm) lên một chi tiết để xem tên và công dụng.</em>';
+ hud();stepUI();
+}
+function hud(){$('money').textContent=(money*1000).toLocaleString('vi-VN')+'đ'}
+function stepUI(){const s=steps[i];if(af)setTimeout(focusStep,500);$('stepn').textContent=`Bước ${i+1}/${steps.length} · ${job.b} ${job.n}: ${job.i}`;$('stepm').textContent=s.m;
+ $('need').textContent=hint?('Dụng cụ cần: '+(s.t?T[s.t][0]:'bất kỳ')+(s.h?' · giữ chuột '+s.h+' giây':'')):'';}
+function showInfo(id){if(!id||id==last)return;last=id;const u=parts[id].userData;$('info').innerHTML=`<h3>${u.n}</h3><em>${u.e}</em>${u.d}`}
+function toast(m,bad){const t=$('toast');t.textContent=m;t.className=bad?'bad show':'show';clearTimeout(tt);tt=setTimeout(()=>t.className='',2300)}
+let ac;function beep(f=600,d=.08,ty='sine'){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=ty;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function bad(m){toast(m,1);beep(180,.15,'square')}
+function act(id){
+ if(!id||over||anim)return;showInfo(id);const s=steps[i];if(!s)return;
+ if(id!=s.p)return bad('Đây là '+parts[id].userData.n+', chưa phải chi tiết cần thao tác.');
+ if(s.t&&s.t!=tool)return bad('Sai dụng cụ! Bước này cần: '+T[s.t][0]+'.');
+ if(s.h)return toast('Giữ chuột lên chi tiết để thực hiện…');
+ startAnim(s);
+}
+function fresh(id){if(id=='screen')parts.screen.userData.cr.visible=false;else parts[id].userData.m.forEach(m=>m.material.color.setHex(0x3fae6a))}
+function power(){
+ const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,256,512);g.addColorStop(0,'#1b5cd6');g.addColorStop(1,'#12c2a4');x.fillStyle=g;x.fillRect(0,0,256,512);
+ x.fillStyle='#fff';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('VoPhone',128,250);x.font='22px sans-serif';x.fillText('Máy đã hoạt động ✔',128,290);
+ const m=parts.screen.userData.pl.material;m.map=new THREE.CanvasTexture(c);m.color.setHex(0xffffff);m.needsUpdate=true;
+}
+function done(){
+ const s=steps[i],u=parts[s.p].userData;
+ if(s.a=='out'){u.tp.copy(u.tray);u.tr=0}
+ else if(s.a=='in'){u.tp.copy(u.home);u.tr=0;if(s.nw)fresh(s.p)}
+ else if(s.a=='tilt'){u.tr=-.9}
+ else if(s.a=='power')power();
+ else fx[s.p]=1;
+ beep(s.a=='power'?880:660,s.a=='power'?.3:.07);toast('Đúng rồi: '+u.n);
+ i++;if(i>=steps.length){over=true;setTimeout(end,2200)}else stepUI();
+}
+function end(){
+ const p=job.pay;money+=p;hud();
+ $('endt').innerHTML=`Máy <b>${job.b} ${job.n}</b> đã sửa xong.<br>Tiền công nhận được: <b>${(p*1000).toLocaleString('vi-VN')}đ</b>`;
+ $('end').classList.remove('hide');
+}
+// Bàn tay cầm dụng cụ
+const cy=(rb,rt,h,c,y)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,14),mk(c));m.position.y=y+h/2;return m};
+const bxy=(w,h,d,c,y)=>{const m=bx(w,h,d,c);m.position.y=y+h/2;return m};
+const TL={
+ screw:[3.4,0,()=>[cy(.05,.07,1.6,0xb8c0c8,0),cy(.3,.3,1.8,0xff9d2e,1.6)]],
+ pry:[3.2,0,()=>[bxy(.34,1.5,.05,0xb8c0c8,0),cy(.18,.2,1.7,0x2b2f36,1.5)]],
+ tweez:[2.6,0,()=>[-1,1].map(d=>{const g=new THREE.Group(),m=bx(.07,2.6,.12,0xb8c0c8);m.position.y=1.3;g.add(m);g.userData.arm=d;return g})],
+ heat:[3.2,1.4,()=>[cy(.2,.35,.7,0x333333,0),cy(.6,.6,1.6,0xe07b1a,.7),cy(.25,.25,.9,0x222222,2.3),cy(.22,.22,.08,0xff5a00,0)]],
+ hot:[3,1.2,()=>[cy(.08,.22,.9,0x9aa7b5,0),cy(.34,.34,1.5,0x2b6cb0,.9),cy(.2,.2,.6,0x222222,2.4)]],
+ iron:[3.2,0,()=>[cy(.04,.1,.8,0xff5a30,0),cy(.2,.2,1.5,0x4a4f58,.8),cy(.26,.26,.9,0x222222,2.3)]],
+ flux:[3,0,()=>[cy(.03,.06,.5,0xdddddd,0),cy(.24,.24,1.6,0x7fd6e6,.5),cy(.12,.12,1,0x999999,2.1)]],
+ glue:[3,.2,()=>[cy(.05,.2,.5,0xeeeeee,0),cy(.38,.38,1.9,0x2a9d8f,.5),cy(.3,.3,.4,0x1d6f65,2.4)]]
+};
+const hand=new THREE.Group(),tilt=new THREE.Group();tilt.rotation.x=.5;hand.add(tilt);hand.visible=false;scene.add(hand);
+let toolG=null,tk='screw',anim=null,mouseIn=false;
+const mp=new THREE.Vector3(),hd=new THREE.Vector3(),pl1=new THREE.Plane(new THREE.Vector3(0,1,0),-1);
+function setMP(e){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);ray.ray.intersectPlane(pl1,mp)}
+function setTool(k){
+ tk=k;if(toolG)tilt.remove(toolG);toolG=new THREE.Group();const len=TL[k][0];TL[k][2]().forEach(m=>toolG.add(m));
+ const sm=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.8,transparent:o<1,opacity:o});
+ const fist=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),sm(0xe0ac86,1));fist.position.y=len-.05;
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,4.5,12),sm(0xe0ac86,.8));arm.position.y=len+2.3;
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.54,.54,1.3,12),sm(0x2a5d9f,.8));cuff.position.y=len+3.9;
+ toolG.add(fist,arm,cuff);tilt.add(toolG);
+}
+function startAnim(s){anim={t:0,id:s.p,tool:tk,fired:false}}
+function updHand(dt,t){
+ const st=steps&&steps[i];
+ hand.visible=!!steps&&(!over||!!anim);if(!hand.visible)return;
+ const hv=TL[tk][1];let mode=0,u=0;
+ if(anim){tpos(anim.id,hd);hd.y+=.4+hv;anim.t+=dt;const w=(anim.t-.45)/(anim.tool=='screw'?1.1:.9);
+  if(w>=0){mode=1;u=Math.min(1,w)}
+  if(!anim.fired&&w>=.7){anim.fired=true;done()}
+  if(w>=1.15)anim=null}
+ else if(holding&&st){tpos(st.p,hd);hd.y+=.4+hv;mode=2}
+ else if(mouseIn){hd.copy(mp);hd.y=1.6+hv}
+ else if(st&&!over){tpos(st.p,hd);hd.x+=2.4;hd.y+=1.6+hv;hd.z+=1.6}
+ else return;
+ hand.position.lerp(hd,1-Math.exp(-dt*(anim||holding?14:9)));hand.rotation.y=th;
+ toolG.position.set(0,0,0);toolG.rotation.set(0,0,0);let a=.07;
+ if(mode)switch(tk){
+  case 'screw':toolG.rotation.y=mode==2?t*9:u*31;toolG.position.y=-.15*(mode==2?1:Math.sin(u*Math.PI));break;
+  case 'pry':toolG.rotation.z=-.5*(mode==2?1:Math.sin(u*Math.PI));break;
+  case 'tweez':a=u<.35?.07*(1-u/.35):0;toolG.position.y=u>.5?(u-.5)*2.4:0;break;
+  case 'heat':case 'hot':toolG.position.set(Math.sin(t*23)*.04,0,Math.cos(t*19)*.04);break;
+  case 'iron':toolG.position.y=.04*Math.sin(t*15);break;
+  case 'flux':toolG.rotation.x=.15*Math.sin((mode==2?t:u)*12);break;
+  case 'glue':toolG.position.x=mode==2?0:Math.sin(u*Math.PI*4)*1.4;break;
+ }
+ toolG.children.forEach(c=>{if(c.userData.arm)c.rotation.z=c.userData.arm*a});
+}
+// Điều khiển
+Object.keys(T).forEach((k,n)=>{const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<b>${n+1}</b>${T[k][0]}`;b.title=T[k][1];b.onclick=()=>pick(k);$('tools').append(b)});
+function pick(k){tool=k;setTool(k);[...$('tools').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));beep(500,.04)}
+pick('screw');
+addEventListener('keydown',e=>{const k=Object.keys(T)[+e.key-1];if(k)pick(k)});
+$('bh').onclick=e=>{hint=!hint;e.target.classList.toggle('on',hint);if(steps)stepUI()};
+$('bl').onclick=e=>{lab=!lab;e.target.classList.toggle('on',lab);if(!lab)Object.values(parts).forEach(o=>o.userData.l.className='hide')};
+$('br').onclick=()=>defCam();$('bf').onclick=()=>focusStep();$('ba').onclick=e=>{af=!af;e.target.classList.toggle('on',af);if(af)focusStep()};
+$('again').onclick=()=>{$('end').classList.add('hide');$('menu').classList.remove('hide');showMenu()};
+function showMenu(){
+ const j=rnd(),c=$('cards');c.innerHTML='';
+ const d=document.createElement('div');d.className='card';d.style.cursor='default';
+ d.innerHTML=`<span>Khách mới · ${j.b}</span><h4>${j.n}</h4><p>${j.i}.</p><p><b>Tiền công: ${(j.pay*1000).toLocaleString('vi-VN')}đ</b></p>`;
+ const w=document.createElement('div');w.style.cssText='display:flex;gap:8px;margin-top:12px';
+ const b1=document.createElement('button');b1.className='on';b1.textContent='Nhận máy';b1.onclick=()=>startJob(j);
+ const b2=document.createElement('button');b2.textContent='Đổi khách khác';b2.onclick=showMenu;
+ w.append(b1,b2);d.append(w);c.append(d);
+}
+showMenu();
+function pickId(e){
+ const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
+ const h=ray.intersectObjects(world?world.children:[],true)[0],o=h&&own(h.object),id=o?o.userData.id:null,st=steps&&steps[i];
+ if(st&&!over&&id!=st.p&&parts[st.p].userData.size<6){tpos(st.p,tv).project(cam);if(tv.z<1){const px=(tv.x+1)/2*r.width+r.left,py=(1-tv.y)/2*r.height+r.top;if(Math.hypot(px-e.clientX,py-e.clientY)<(e.pointerType=='touch'?44:28))return st.p}}
+ return id;
+}
+const ptr=new Map();let pd=0;const pdist=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+const pmid=()=>{const a=[...ptr.values()];return[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]};let pm=[0,0];
+const clampT=()=>{tTG.x=Math.max(-30,Math.min(30,tTG.x));tTG.z=Math.max(-35,Math.min(35,tTG.z));tTG.y=0};
+function panPx(dx,dy){const k=.83*tR/innerHeight;tTG.x+=-Math.cos(tth)*dx*k-Math.sin(tth)*dy*k;tTG.z+=Math.sin(tth)*dx*k-Math.cos(tth)*dy*k;clampT()}
+function zoomAt(f,cx,cy){const nR=Math.max(6,Math.min(100,tR*f)),r=1-nR/tR,rc=cv.getBoundingClientRect(),pt=new THREE.Vector3();
+ ray.setFromCamera(new THREE.Vector2((cx-rc.left)/rc.width*2-1,-((cy-rc.top)/rc.height)*2+1),cam);
+ if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.5),pt)){tTG.lerp(pt,r*.8);clampT()}tR=nR}
+function tpos(id,o){parts[id].getWorldPosition(o);if(id=='screen')o.z+=7.5;return o}
+function focusStep(){const s=steps&&steps[i];if(!s||over)return;tpos(s.p,v);tTG.set(v.x,0,v.z);tR=(parts[s.p].userData.size<6?15:24)*(isP()?1.5:1);clampT()}
+const kd={};let af=true;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();kd[k]=1;if(k=='f')focusStep();if(k=='r')defCam()});
+addEventListener('keyup',e=>{kd[e.key.toLowerCase()]=0});
+cv.oncontextmenu=e=>e.preventDefault();cv.onpointerleave=()=>{mouseIn=false};
+let dn=null;
+cv.onpointerdown=e=>{if(over)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){dn=null;holding=false;pd=pdist();pm=pmid();return}dn={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,mv:0,btn:e.button};
+ const id=pickId(e),s=steps[i];if(e.button==0&&!anim&&id&&s&&s.h&&id==s.p&&(!s.t||s.t==tool)){holding=true;hp=0}};
+cv.onpointermove=e=>{if(e.pointerType=='mouse'){mouseIn=true;setMP(e)}else mouseIn=false;
+ if(ptr.has(e.pointerId))ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const d=pdist(),m=pmid();zoomAt(pd/d,m[0],m[1]);panPx(m[0]-pm[0],m[1]-pm[1]);pd=d;pm=m;return}
+ if(dn){
+  if(holding){if(pickId(e)!=steps[i].p){holding=false;hp=0;$('bar').style.width=0}return}
+  if(!dn.mv&&Math.hypot(e.clientX-dn.sx,e.clientY-dn.sy)>5)dn.mv=1;
+  if(dn.mv){if(dn.btn==2)panPx(e.clientX-dn.lx,e.clientY-dn.ly);else{tth-=(e.clientX-dn.lx)*.006;tph=Math.max(.12,Math.min(1.5,tph-(e.clientY-dn.ly)*.006))}}
+  dn.lx=e.clientX;dn.ly=e.clientY;
+ }else if(!over||world){hov=pickId(e);if(hov)showInfo(hov);cv.style.cursor=hov?'pointer':'default'}
+};
+cv.onpointercancel=e=>{ptr.delete(e.pointerId);dn=null;holding=false};
+cv.onpointerup=e=>{ptr.delete(e.pointerId);
+ if(holding){holding=false;hp=0;$('bar').style.width=0;dn=null;return}
+ if(dn&&!dn.mv&&dn.btn!=2)act(pickId(e));dn=null;
+};
+cv.onwheel=e=>{zoomAt(Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0016),e.clientX,e.clientY);e.preventDefault()};
+function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock(),v=new THREE.Vector3();
+function loop(){
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const sk=1-Math.exp(-dt*14);th+=(tth-th)*sk;ph+=(tph-ph)*sk;R+=(tR-R)*sk;TG.lerp(tTG,sk);
+ if(kd.w||kd.s||kd.a||kd.d){const f=(kd.w?1:0)-(kd.s?1:0),r=(kd.d?1:0)-(kd.a?1:0),sp=dt*tR*.7;tTG.x+=(-Math.sin(tth)*f+Math.cos(tth)*r)*sp;tTG.z+=(-Math.cos(tth)*f-Math.sin(tth)*r)*sp;clampT()}
+ cam.position.set(TG.x+R*Math.sin(ph)*Math.sin(th),TG.y+R*Math.cos(ph),TG.z+R*Math.sin(ph)*Math.cos(th));cam.lookAt(TG);
+ if(parts){
+  const s=steps&&steps[i],tgt=s&&!over?s.p:null,tu=tgt&&hint?parts[tgt].userData:null;
+  ring.visible=!!tu&&tu.size<6;if(ring.visible){tpos(tgt,v);ring.position.set(v.x,v.y+.5,v.z);ring.scale.setScalar(Math.max(.9,tu.size*.55)*(1+.12*Math.sin(t*5)))}
+  if(holding&&s){hp+=dt;fx[s.p]=.7;$('bar').style.width=Math.min(100,hp/s.h*100)+'%';if(hp>=s.h){holding=false;hp=0;$('bar').style.width=0;done()}}
+  for(const id in parts){
+   const o=parts[id],u=o.userData,k=Math.min(1,dt*7);
+   o.position.lerp(u.tp,k);o.rotation.x+=(u.tr-o.rotation.x)*k;
+   let col=0,e=0;
+   if(id==hov){col=0x5599ff;e=.5}
+   if(id==tgt&&hint){col=0xffcf33;e=.3+.25*Math.sin(t*4)}
+   if(fx[id]>.02){col=0xff6a00;e=fx[id];if(!(holding&&s&&s.p==id))fx[id]*=.96}
+   u.m.forEach(m=>{if(m.material.emissive){m.material.emissive.setHex(col);m.material.emissiveIntensity=e}});
+   if(lab){o.getWorldPosition(v);v.project(cam);u.l.className=v.z<1?'':'hide';u.l.style.left=((v.x+1)/2*innerWidth)+'px';u.l.style.top=((1-v.y)/2*innerHeight)+'px'}
+  }
+ }
+ updHand(dt,t);ren.render(scene,cam);
+}
+loop();
+</script></body></html>
